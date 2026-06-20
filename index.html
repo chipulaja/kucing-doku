@@ -3,6 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#8d6e63">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="brown">
+    <meta name="apple-mobile-web-app-title" content="Kucing Doku">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icons/icon-192.svg">
     <title>Kucing Doku: Saga Final</title>
     <style>
         :root {
@@ -52,25 +58,25 @@
 
         /* MODALS */
         .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); backdrop-filter: blur(5px); display: none; justify-content: center; align-items: center; z-index: 1000; padding: 20px; box-sizing: border-box; }
-        .modal-card { background: white; width: 100%; max-width: 400px; padding: 20px; border-radius: 30px; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.4); max-height: 90vh; overflow-y: auto; }
+        .modal-card { background: white; width: 100%; max-width: 440px; padding: 28px 24px; border-radius: 30px; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.4); max-height: 90vh; overflow-y: auto; }
         .modal-overlay.active { display: flex; }
 
         /* TUTORIAL REALISTIK */
-        .tutorial-sec { background: #fff; border-radius: 15px; padding: 15px; margin-bottom: 25px; text-align: left; border: 1px solid #ddd; box-shadow: 0 4px 0 #eee; }
-        .t-title { font-weight: 900; font-size: 15px; display: block; margin-bottom: 5px; color: var(--accent); }
-        .t-desc { font-size: 13px; display: block; margin-bottom: 12px; line-height: 1.4; color: #5d4037; }
+        .tutorial-sec { background: #fff; border-radius: 16px; padding: 18px 20px; margin-bottom: 20px; text-align: left; border: 1px solid #ddd; box-shadow: 0 4px 0 #eee; }
+        .t-title { font-weight: 900; font-size: 16px; display: block; margin-bottom: 8px; color: var(--accent); }
+        .t-desc { font-size: 14px; display: block; margin-bottom: 14px; line-height: 1.5; color: #5d4037; }
         
         .mini-grid-6 { 
-            display: grid; grid-template-columns: repeat(6, 1fr); gap: 1px; 
-            background: #ccc; padding: 1px; border-radius: 6px; width: 100%; max-width: 210px; margin: 0 auto;
+            display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; 
+            background: #ccc; padding: 2px; border-radius: 8px; width: 100%; max-width: 260px; margin: 0 auto;
         }
-        .m-cell { width: 100%; aspect-ratio: 1/1; display: flex; justify-content: center; align-items: center; font-size: 14px; }
+        .m-cell { width: 100%; aspect-ratio: 1/1; display: flex; justify-content: center; align-items: center; font-size: 15px; border-radius: 4px; }
         
         /* Tutorial Markers */
-        .t-cat { font-size: 16px; }
-        .t-x { color: white; font-weight: 900; font-size: 14px; text-shadow: 0 1px 1px rgba(0,0,0,0.3); }
+        .t-cat { font-size: 18px; }
+        .t-x { color: white; font-weight: 900; font-size: 15px; text-shadow: 0 1px 1px rgba(0,0,0,0.3); }
 
-        .modal-btn { background: var(--accent); color: white; border: none; padding: 16px; border-radius: 50px; font-weight: bold; cursor: pointer; margin-top: 10px; width: 100%; font-size: 16px; box-shadow: 0 4px 0 #5d4037; }
+        .modal-btn { background: var(--accent); color: white; border: none; padding: 16px; border-radius: 50px; font-weight: bold; cursor: pointer; margin-top: 14px; width: 100%; font-size: 16px; box-shadow: 0 4px 0 #5d4037; }
         .modal-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #5d4037; }
 
         /* Region Colors (Same as Game) */
@@ -321,7 +327,9 @@
         function render() {
             const grid = document.getElementById('grid');
             grid.innerHTML = ''; grid.style.gridTemplateColumns = `repeat(${gridSize}, 1fr)`;
-            const sw = Math.min(window.innerWidth - 45, 450);
+            const maxW = Math.min(window.innerWidth - 45, 450);
+            const maxH = window.innerHeight - 140;
+            const sw = Math.min(maxW, maxH);
             const cs = Math.floor(sw / gridSize);
             for (let i = 0; i < gridSize * gridSize; i++) {
                 const cell = document.createElement('div');
@@ -403,6 +411,13 @@
         function toggleModal(id, show) { document.getElementById(id).classList.toggle('active', show); }
 
         initGame();
+
+        // PWA Service Worker Registration
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('./sw.js').then(reg => {
+                console.log('SW registered:', reg.scope);
+            }).catch(err => console.log('SW failed:', err));
+        }
     </script>
 </body>
 </html>
