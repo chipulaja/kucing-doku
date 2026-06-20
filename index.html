@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Kucing Doku: Saga Final</title>
+    <style>
+        :root {
+            --bg-color: #fcf8f4;
+            --text-color: #5d4037;
+            --accent: #8d6e63;
+            --boss-bg: #2c3e50;
+            --boss-text: #f1c40f;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex; flex-direction: column; align-items: center;
+            margin: 0; padding: 10px; overscroll-behavior: contain;
+            user-select: none; -webkit-user-select: none; transition: background 0.5s;
+        }
+
+        body.boss-mode { background-color: var(--boss-bg); color: var(--boss-text); }
+
+        /* UI ELEMENTS */
+        .header { width: 100%; max-width: 450px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .btn-round { background: white; border: none; border-radius: 50%; width: 45px; height: 45px; font-size: 22px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); cursor: pointer; display: flex; justify-content: center; align-items: center;}
+        
+        .status-panel {
+            display: flex; justify-content: space-around; align-items: center;
+            background: rgba(255,255,255,0.9); padding: 10px; border-radius: 25px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05); flex-grow: 1; margin: 0 10px;
+        }
+        .boss-mode .status-panel { background: rgba(0,0,0,0.4); color: gold; border: 1px solid gold; }
+
+        #grid-container { touch-action: none; padding: 10px; background: white; border-radius: 20px; box-shadow: 0 15px 40px rgba(0,0,0,0.1); }
+        .boss-mode #grid-container { background: #34495e; border: 3px solid gold; }
+
+        #grid { display: grid; gap: 2px; background-color: #eee; border-radius: 12px; overflow: hidden; }
+        .boss-mode #grid { background-color: var(--boss-bg); }
+
+        .cell { width: 38px; height: 38px; display: flex; justify-content: center; align-items: center; font-size: 22px; cursor: pointer; }
+        @media (min-width: 400px) { .cell { width: 44px; height: 44px; } }
+
+        /* Markers */
+        .mark-x { color: white; font-weight: 900; text-shadow: 0 1px 2px rgba(0,0,0,0.3); pointer-events: none; }
+        .mark-wrong { color: #ff1744; font-weight: 900; pointer-events: none; }
+        .shake { animation: shakeAnim 0.4s both; }
+        @keyframes shakeAnim { 10%, 90% { transform: translate3d(-1px, 0, 0); } 30%, 70% { transform: translate3d(-3px, 0, 0); } 40%, 60% { transform: translate3d(4px, 0, 0); } }
+
+        /* MODALS */
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); backdrop-filter: blur(5px); display: none; justify-content: center; align-items: center; z-index: 1000; padding: 20px; box-sizing: border-box; }
+        .modal-card { background: white; width: 100%; max-width: 400px; padding: 20px; border-radius: 30px; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.4); max-height: 90vh; overflow-y: auto; }
+        .modal-overlay.active { display: flex; }
+
+        /* TUTORIAL REALISTIK */
+        .tutorial-sec { background: #fff; border-radius: 15px; padding: 15px; margin-bottom: 25px; text-align: left; border: 1px solid #ddd; box-shadow: 0 4px 0 #eee; }
+        .t-title { font-weight: 900; font-size: 15px; display: block; margin-bottom: 5px; color: var(--accent); }
+        .t-desc { font-size: 13px; display: block; margin-bottom: 12px; line-height: 1.4; color: #5d4037; }
+        
+        .mini-grid-6 { 
+            display: grid; grid-template-columns: repeat(6, 1fr); gap: 1px; 
+            background: #ccc; padding: 1px; border-radius: 6px; width: 100%; max-width: 210px; margin: 0 auto;
+        }
+        .m-cell { width: 100%; aspect-ratio: 1/1; display: flex; justify-content: center; align-items: center; font-size: 14px; }
+        
+        /* Tutorial Markers */
+        .t-cat { font-size: 16px; }
+        .t-x { color: white; font-weight: 900; font-size: 14px; text-shadow: 0 1px 1px rgba(0,0,0,0.3); }
+
+        .modal-btn { background: var(--accent); color: white; border: none; padding: 16px; border-radius: 50px; font-weight: bold; cursor: pointer; margin-top: 10px; width: 100%; font-size: 16px; box-shadow: 0 4px 0 #5d4037; }
+        .modal-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #5d4037; }
+
+        /* Region Colors (Same as Game) */
+        .reg-0 { background-color: #90caf9; } .reg-1 { background-color: #f48fb1; }
+        .reg-2 { background-color: #a5d6a7; } .reg-3 { background-color: #ffcc80; }
+        .reg-4 { background-color: #ce93d8; } .reg-5 { background-color: #80cbc4; }
+        .reg-6 { background-color: #bcaaa4; } .reg-7 { background-color: #e6ee9c; }
+        .reg-8 { background-color: #ffab91; } .reg-9 { background-color: #cfd8dc; }
+    </style>
+</head>
+<body>
+
+    <!-- TUTORIAL MODAL -->
+    <div id="tutorial-modal" class="modal-overlay">
+        <div class="modal-card">
+            <h2 style="margin:0 0 20px 0; color:#5d4037;">Panduan Kucing Doku 🐱</h2>
+            
+            <!-- SECTION 1: WILAYAH (REAL COLOR) -->
+            <div class="tutorial-sec">
+                <span class="t-title">1. WILAYAH WARNA</span>
+                <span class="t-desc">Hanya boleh ada <b>1 kucing</b> di setiap blok warna.</span>
+                <div class="mini-grid-6">
+                    <!-- Blue Region (6x6) -->
+                    <div class="m-cell reg-0"><span class="t-cat">🐱</span></div><div class="m-cell reg-0"><span class="t-x">X</span></div><div class="m-cell reg-0"><span class="t-x">X</span></div><div class="m-cell reg-3"></div><div class="m-cell reg-3"></div><div class="m-cell reg-3"></div>
+                    <div class="m-cell reg-0"><span class="t-x">X</span></div><div class="m-cell reg-0"><span class="t-x">X</span></div><div class="m-cell reg-3"></div><div class="m-cell reg-3"></div><div class="m-cell reg-3"></div><div class="m-cell reg-3"></div>
+                    <!-- Pink Region -->
+                    <div class="m-cell reg-1"></div><div class="m-cell reg-1"></div><div class="m-cell reg-2"></div><div class="m-cell reg-2"></div><div class="m-cell reg-2"></div><div class="m-cell reg-2"></div>
+                    <div class="m-cell reg-1"></div><div class="m-cell reg-1"></div><div class="m-cell reg-2"></div><div class="m-cell reg-2"></div><div class="m-cell reg-2"></div><div class="m-cell reg-2"></div>
+                    <!-- Other -->
+                    <div class="m-cell reg-4"></div><div class="m-cell reg-4"></div><div class="m-cell reg-4"></div><div class="m-cell reg-5"></div><div class="m-cell reg-5"></div><div class="m-cell reg-5"></div>
+                    <div class="m-cell reg-4"></div><div class="m-cell reg-4"></div><div class="m-cell reg-4"></div><div class="m-cell reg-5"></div><div class="m-cell reg-5"></div><div class="m-cell reg-5"></div>
+                </div>
+            </div>
+
+            <!-- SECTION 2: ROW/COL (REAL COLOR) -->
+            <div class="tutorial-sec">
+                <span class="t-title">2. KOLOM & BARIS</span>
+                <span class="t-desc">Hanya boleh ada <b>1 kucing</b> di satu baris lurus atau kolom lurus.</span>
+                <div class="mini-grid-6">
+                    <div class="m-cell reg-0"></div><div class="m-cell reg-1"></div><div class="m-cell reg-1"></div><div class="m-cell reg-1"><span class="t-x">X</span></div><div class="m-cell reg-3"></div><div class="m-cell reg-3"></div>
+                    <div class="m-cell reg-0"></div><div class="m-cell reg-0"></div><div class="m-cell reg-2"></div><div class="m-cell reg-2"><span class="t-x">X</span></div><div class="m-cell reg-3"></div><div class="m-cell reg-3"></div>
+                    <div class="m-cell reg-0"></div><div class="m-cell reg-0"></div><div class="m-cell reg-2"></div><div class="m-cell reg-2"><span class="t-x">X</span></div><div class="m-cell reg-3"></div><div class="m-cell reg-3"></div>
+                    <div class="m-cell reg-4"><span class="t-x">X</span></div><div class="m-cell reg-4"><span class="t-x">X</span></div><div class="m-cell reg-2"><span class="t-x">X</span></div><div class="m-cell reg-5"><span class="t-cat">🐱</span></div><div class="m-cell reg-5"><span class="t-x">X</span></div><div class="m-cell reg-5"><span class="t-x">X</span></div>
+                    <div class="m-cell reg-4"></div><div class="m-cell reg-4"></div><div class="m-cell reg-2"></div><div class="m-cell reg-5"><span class="t-x">X</span></div><div class="m-cell reg-6"></div><div class="m-cell reg-6"></div>
+                    <div class="m-cell reg-4"></div><div class="m-cell reg-4"></div><div class="m-cell reg-2"></div><div class="m-cell reg-5"><span class="t-x">X</span></div><div class="m-cell reg-6"></div><div class="m-cell reg-6"></div>
+                </div>
+            </div>
+
+            <!-- SECTION 3: ADJACENCY (REAL COLOR) -->
+            <div class="tutorial-sec">
+                <span class="t-title">3. TIDAK BERSEBELAHAN</span>
+                <span class="t-desc">Kucing tidak boleh bersentuhan sama sekali, bahkan <b>diagonal</b>.</span>
+                <div class="mini-grid-6">
+                    <div class="m-cell reg-0"></div><div class="m-cell reg-0"></div><div class="m-cell reg-1"></div><div class="m-cell reg-1"></div><div class="m-cell reg-1"></div><div class="m-cell reg-1"></div>
+                    <div class="m-cell reg-0"></div><div class="m-cell reg-0"><span class="t-x">X</span></div><div class="m-cell reg-2"><span class="t-x">X</span></div><div class="m-cell reg-2"><span class="t-x">X</span></div><div class="m-cell reg-2"></div><div class="m-cell reg-2"></div>
+                    <div class="m-cell reg-4"></div><div class="m-cell reg-2"><span class="t-x">X</span></div><div class="m-cell reg-2"><span class="t-cat">🐱</span></div><div class="m-cell reg-2"><span class="t-x">X</span></div><div class="m-cell reg-2"></div><div class="m-cell reg-2"></div>
+                    <div class="m-cell reg-4"></div><div class="m-cell reg-2"><span class="t-x">X</span></div><div class="m-cell reg-2"><span class="t-x">X</span></div><div class="m-cell reg-2"><span class="t-x">X</span></div><div class="m-cell reg-3"></div><div class="m-cell reg-3"></div>
+                    <div class="m-cell reg-4"></div><div class="m-cell reg-4"></div><div class="m-cell reg-4"></div><div class="m-cell reg-3"></div><div class="m-cell reg-3"></div><div class="m-cell reg-3"></div>
+                    <div class="m-cell reg-4"></div><div class="m-cell reg-4"></div><div class="m-cell reg-4"></div><div class="m-cell reg-3"></div><div class="m-cell reg-3"></div><div class="m-cell reg-3"></div>
+                </div>
+            </div>
+
+            <button class="modal-btn" onclick="toggleModal('tutorial-modal', false)">MENGERTI & MAIN</button>
+        </div>
+    </div>
+
+	<div id="loading-modal" class="modal-overlay">
+		<div class="modal-card">
+			<div class="shake" style="font-size:50px;">🏗️</div>
+			<h2 style="margin:10px 0;">Membangun Level <span id="load-lvl"></span></h2>
+			<p style="color:#666;">Mencari tantangan unik untukmu... <br> (Grid besar butuh waktu lebih lama)</p>
+		</div>
+	</div>
+
+    <!-- STATUS MODAL -->
+    <div id="status-modal" class="modal-overlay">
+        <div class="modal-card">
+            <div id="m-icon" style="font-size:60px; margin-bottom:15px;"></div>
+            <h2 id="m-title" style="margin:0;"></h2>
+            <p id="m-body" style="color:#5d4037; margin:15px 0 25px 0; line-height:1.5;"></p>
+            <button class="modal-btn" onclick="closeStatusModal()">LANJUT</button>
+        </div>
+    </div>
+
+	<!-- RESET CONFIRMATION MODAL -->
+	<div id="reset-modal" class="modal-overlay">
+		<div class="modal-card">
+			<div style="font-size:50px; margin-bottom:10px;">🔄</div>
+			<h2 style="margin:0; color:#5d4037;">Reset Level?</h2>
+			<p style="color:#666; margin:15px 0 25px 0; line-height:1.4;">Semua tanda X dan Kucing yang sudah kamu pasang di level ini akan dihapus. Lanjutkan?</p>
+			
+			<!-- Tombol Berjejer -->
+			<div style="display:flex; gap:10px;">
+				<button class="modal-btn" style="background:#ccc; box-shadow:0 4px 0 #999;" onclick="toggleModal('reset-modal', false)">BATAL</button>
+				<button class="modal-btn" onclick="confirmReset()">YA, RESET</button>
+			</div>
+		</div>
+	</div>
+
+    <div class="header">
+        <button class="btn-round" onclick="toggleModal('tutorial-modal', true)">❓</button>
+        <div class="status-panel">
+            <div style="font-weight:900; font-size:18px;">Lvl <span id="cur-lvl">1</span></div>
+            <div id="lives-display" style="font-size:18px;">❤️❤️❤️</div>
+            <div style="font-weight:bold; font-size:18px;">🐱 <span id="cat-count">0</span>/<span id="total-cats">0</span></div>
+        </div>
+        <button class="btn-round" onclick="resetManual()">🔄</button>
+    </div>
+
+    <div id="grid-container">
+        <div id="grid"></div>
+    </div>
+
+<script>
+        let currentLevel = parseInt(localStorage.getItem('koku_final_v6')) || 1;
+        function sleep(ms = 0) { return new Promise(resolve => setTimeout(resolve, ms)); }
+        let gridSize = 6, regions = [], solution = [], userGrid = [], lives = 3;
+        let gameActive = true, justFailedIdx = -1, isDragging = false, dragMode = 2, lastClick = 0;
+
+        async function initGame() {
+            gameActive = true; lives = 3; justFailedIdx = -1;
+            if (currentLevel <= 20) gridSize = 6;
+            else if (currentLevel <= 50) gridSize = 7;
+            else if (currentLevel <= 100) gridSize = 8;
+            else gridSize = 8;
+
+            document.body.classList.toggle('boss-mode', currentLevel % 10 === 0 && currentLevel >= 20);
+
+            const saved = JSON.parse(localStorage.getItem('koku_v6_puzzle'));
+            if (saved && saved.level === currentLevel) {
+                regions = saved.regions; solution = saved.solution; gridSize = saved.gridSize;
+                const prog = JSON.parse(localStorage.getItem('koku_v6_prog'));
+                userGrid = (prog && prog.level === currentLevel) ? prog.grid : Array(gridSize * gridSize).fill(0);
+            } else {
+                document.getElementById('load-lvl').innerText = currentLevel;
+				gridSize > 8 && toggleModal('loading-modal', true);
+                await generateUniquePuzzle();
+				gridSize > 8 && toggleModal('loading-modal', false);
+                localStorage.setItem('koku_v6_puzzle', JSON.stringify({level: currentLevel, regions, solution, gridSize}));
+                userGrid = Array(gridSize * gridSize).fill(0);
+                saveProgress();
+            }
+            render(); updateUI();
+        }
+
+        function resetManual() {
+            toggleModal('reset-modal', true);
+        }
+        
+        function confirmReset() {
+            userGrid = Array(gridSize * gridSize).fill(0);
+            saveProgress();
+            toggleModal('reset-modal', false);
+            render();
+            updateUI();
+        }
+
+        async function generateUniquePuzzle() {
+            let found = false;
+            let attempts = 0;
+            console.time('generatePuzzle');
+            while(!found) {
+                attempts++;
+                generateComplexMap();
+                if (countSols(regions, gridSize) === 1) found = true;
+                if (attempts % 20 === 0) await sleep(0);
+            }
+            console.timeEnd('generatePuzzle');
+            console.log('attempts', attempts);
+        }
+
+        // ALGORITMA BARU: Menghasilkan blok yang berliku dan kompleks (Anti-I)
+        function generateComplexMap() {
+            regions = Array(gridSize * gridSize).fill(-1);
+            solution = Array(gridSize * gridSize).fill(false);
+            let cats = [];
+
+            // 1. Letakkan Kucing secara acak tapi valid
+            const solveGen = (row) => {
+                if (row === gridSize) return true;
+                let cols = [...Array(gridSize).keys()].sort(() => Math.random() - 0.5);
+                for (let col of cols) {
+                    if (!cats.some(p => p.c === col || (Math.abs(p.r - row) <= 1 && Math.abs(p.c - col) <= 1))) {
+                        cats.push({r:row, c:col});
+                        if (solveGen(row + 1)) return true;
+                        cats.pop();
+                    }
+                }
+                return false;
+            };
+            solveGen(0);
+
+            // 2. Tandai posisi kucing sebagai titik awal (seed) wilayah
+            let frontier = [];
+            cats.forEach((p, i) => {
+                let idx = p.r * gridSize + p.c;
+                solution[idx] = true;
+                regions[idx] = i;
+                // Tambahkan tetangga ke frontier (daftar antrian ekspansi)
+                getNeighbors(idx).forEach(nIdx => {
+                    frontier.push({cell: nIdx, region: i});
+                });
+            });
+
+            // 3. Ekspansi Wilayah secara acak (Randomized Frontier Expansion)
+            // Ini mencegah wilayah tumbuh lurus (I) dan lebih ke arah blob/liku
+            while (frontier.length > 0) {
+                // Ambil satu kandidat ekspansi secara acak dari seluruh perbatasan
+                let randIdx = Math.floor(Math.random() * frontier.length);
+                let {cell, region} = frontier[randIdx];
+                frontier.splice(randIdx, 1);
+
+                if (regions[cell] === -1) {
+                    regions[cell] = region;
+                    // Tambahkan tetangga baru dari sel yang baru dikuasai ke frontier
+                    getNeighbors(cell).forEach(nIdx => {
+                        if (regions[nIdx] === -1) {
+                            frontier.push({cell: nIdx, region: region});
+                        }
+                    });
+                }
+            }
+        }
+
+        function getNeighbors(idx) {
+            let r = Math.floor(idx / gridSize), c = idx % gridSize, n = [];
+            if (r > 0) n.push(idx - gridSize);
+            if (r < gridSize - 1) n.push(idx + gridSize);
+            if (c > 0) n.push(idx - 1);
+            if (c < gridSize - 1) n.push(idx + 1);
+            return n;
+        }
+
+        function countSols(regMap, size) {
+            let count = 0, cats = [];
+            const solve = (row) => {
+                if (count > 1) return;
+                if (row === size) { count++; return; }
+                for (let col = 0; col < size; col++) {
+                    let idx = row * size + col, reg = regMap[idx];
+                    if (cats.some(p => p.c === col || p.reg === reg || (Math.abs(p.r - row) <= 1 && Math.abs(p.c - col) <= 1))) continue;
+                    cats.push({r:row, c:col, reg:reg}); solve(row + 1); cats.pop();
+                }
+            };
+            solve(0); return count;
+        }
+
+        function render() {
+            const grid = document.getElementById('grid');
+            grid.innerHTML = ''; grid.style.gridTemplateColumns = `repeat(${gridSize}, 1fr)`;
+            const sw = Math.min(window.innerWidth - 45, 450);
+            const cs = Math.floor(sw / gridSize);
+            for (let i = 0; i < gridSize * gridSize; i++) {
+                const cell = document.createElement('div');
+                cell.className = `cell reg-${regions[i] % 10}`;
+                cell.style.width = cell.style.height = `${cs}px`;
+                cell.dataset.idx = i;
+                if (userGrid[i] === 1) cell.innerHTML = '🐱';
+                else if (userGrid[i] === 2) cell.innerHTML = '<span class="mark-x">X</span>';
+                else if (userGrid[i] === 3) cell.innerHTML = `<span class="mark-wrong ${i===justFailedIdx?'shake':''}">X</span>`;
+                grid.appendChild(cell);
+            }
+            justFailedIdx = -1;
+        }
+
+        function handlePointer(idx, isDouble) {
+            if (userGrid[idx] === 3) return;
+            if (isDouble) {
+                if (userGrid[idx] === 1) return;
+                if (solution[idx]) { userGrid[idx] = 1; checkWin(); }
+                else { userGrid[idx] = 3; lives--; justFailedIdx = idx; if (lives <= 0) setTimeout(() => showStatus('lose'), 300); }
+            } else {
+                dragMode = (userGrid[idx] === 2) ? 0 : 2;
+                if (userGrid[idx] === 0 || userGrid[idx] === 2) userGrid[idx] = dragMode;
+            }
+            render(); saveProgress(); updateUI();
+        }
+
+        document.getElementById('grid-container').addEventListener('pointerdown', e => {
+            if (!gameActive) return;
+            const cell = e.target.closest('.cell'); if (!cell) return;
+            const idx = parseInt(cell.dataset.idx), now = Date.now();
+            if (now - lastClick < 300) { handlePointer(idx, true); lastClick = 0; isDragging = false; }
+            else { lastClick = now; isDragging = true; handlePointer(idx, false); }
+        });
+
+        window.addEventListener('pointermove', e => {
+            if (!isDragging || !gameActive) return;
+            const cell = document.elementFromPoint(e.clientX, e.clientY)?.closest('.cell');
+            if (cell) {
+                const idx = parseInt(cell.dataset.idx);
+                if (userGrid[idx] === 0 || userGrid[idx] === 2) { userGrid[idx] = dragMode; render(); saveProgress(); }
+            }
+        });
+        window.addEventListener('pointerup', () => isDragging = false);
+
+        function showStatus(type) {
+            gameActive = false;
+            const modal = document.getElementById('status-modal');
+            const icon = document.getElementById('m-icon');
+            const title = document.getElementById('m-title');
+            const body = document.getElementById('m-body');
+            if (type === 'win') {
+                icon.innerText = "🏆"; title.innerText = "Berhasil!";
+                body.innerText = "Logika kamu luar biasa tajam. Level ini berhasil diselesaikan dengan sempurna!";
+            } else {
+                icon.innerText = "💔"; title.innerText = "Game Over!";
+                body.innerText = "Nyawa kamu habis. Ingat, tidak perlu menebak, semua bisa diselesaikan dengan logika!";
+            }
+            modal.classList.add('active');
+        }
+
+        function closeStatusModal() {
+            document.getElementById('status-modal').classList.remove('active');
+            if (userGrid.filter(x=>x===1).length === gridSize) {
+                currentLevel++; localStorage.setItem('koku_final_lvl', currentLevel);
+                localStorage.removeItem('koku_final_puzzle');
+            } else { userGrid = Array(gridSize * gridSize).fill(0); }
+            initGame();
+        }
+
+        function checkWin() { if (userGrid.filter(x=>x===1).length === gridSize) setTimeout(()=>showStatus('win'), 400); }
+        function saveProgress() { localStorage.setItem('koku_final_prog', JSON.stringify({level: currentLevel, grid: userGrid})); }
+        function updateUI() {
+            document.getElementById('cur-lvl').innerText = currentLevel;
+            document.getElementById('lives-display').innerText = "❤️".repeat(Math.max(0, lives));
+            document.getElementById('cat-count').innerText = userGrid.filter(x => x === 1).length;
+            document.getElementById('total-cats').innerText = gridSize;
+        }
+        function toggleModal(id, show) { document.getElementById(id).classList.toggle('active', show); }
+
+        initGame();
+    </script>
+</body>
+</html>
