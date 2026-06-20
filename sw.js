@@ -1,10 +1,10 @@
-const CACHE_NAME = 'kucing-doku-v1';
+const CACHE_NAME = 'kucing-doku-v2';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './icons/icon-192.svg',
-  './icons/icon-512.svg'
+  './icons/icon-192.png',
+  './icons/icon-512.png'
 ];
 
 self.addEventListener('install', event => {
